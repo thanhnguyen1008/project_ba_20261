@@ -31,6 +31,22 @@ columns[3].metric("Interval coverage",
 for alert in rolling["alerts"]:
     st.error(alert)
 
+series_path = SUMMARY.with_name("rolling.csv")
+if series_path.exists():
+    series = pd.read_csv(series_path, parse_dates=["revealed_at_utc"])
+    window = summary["policy"]["window"]
+    st.subheader("Rolling error as labels arrive")
+    if series.empty:
+        st.info(f"The chart starts after {window} matched labels.")
+    else:
+        for metric, column in zip(("MAE_USD", "RMSE_USD"), st.columns(2)):
+            limit = summary["baseline"][metric] * (1 + summary["policy"]["error_increase"])
+            chart = series.set_index("revealed_at_utc")[[metric]].assign(alert_limit=limit)
+            column.markdown(f"**{metric.split('_')[0]} (USD), last {window} labels**")
+            column.line_chart(chart, x_label="Simulated feedback arrival (UTC)",
+                              color=["#1f77b4", "#d62728"])
+        st.caption("Red line: alert limit (baseline + 20%). Each point shows a feedback wave.")
+
 st.subheader("Batches")
 batches = summary["batches"]
 st.dataframe(pd.DataFrame([
