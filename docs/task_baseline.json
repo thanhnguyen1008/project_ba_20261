@@ -46,7 +46,7 @@
     "reviewer": "M2",
     "priority": "Must",
     "requirement": "R12",
-    "task": "Thiết lập repo và quy tắc agent",
+    "task": "Thiết lập repo và quy định sử dụng công cụ hỗ trợ",
     "deps": [],
     "output": "README.md; AGENTS.md; repo",
     "acceptance": "5 thành viên có quyền; branch/PR, AI policy xác nhận hoặc ghi blocker; không secret",
