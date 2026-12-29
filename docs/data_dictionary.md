@@ -3,7 +3,7 @@
 - **Generator Script:** `src/generate_synthetic.py` (reusable entry point: `generate_context(df, market_df=None, seed=42, fallback_rate=None)`)
 - **Generator Version:** `1.2.0`
 - **Random Seed:** `42` (per-row deterministic RNG seeded from `SHA-256(f"{seed}:{Id}")` for `property_context`, guaranteeing identical output for any `Id` regardless of batch size, subset filtering, or cross-batch execution; chronological `seed=42` for `market_context`)
-- **Anti-Leakage Guarantee:** **Zero** dependency on `SalePrice` or any target-derived aggregate. All fields are generated solely from pre-decision structural/temporal attributes and documented spatial/macro assumptions. Passing a DataFrame containing `SalePrice` raises `ValueError`.
+- **Generator inputs:** The generator excludes `SalePrice` and aggregates derived from it. All fields are generated solely from pre-decision structural/temporal attributes and documented spatial/macro assumptions. Passing a DataFrame containing `SalePrice` raises `ValueError`.
 
 ---
 

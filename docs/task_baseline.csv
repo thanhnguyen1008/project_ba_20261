@@ -1,7 +1,7 @@
 ﻿Task ID,Module,Week,Owner,Reviewer,Priority,Requirement,Task,Dependencies,Downstream,Output,Acceptance,Estimated hours
 T001,1,1,M2,M4,Must,R01,Chốt business brief và scope,,T002;T005;T006;T007,docs/business_understanding.md,"Target USD, Ames lịch sử, stakeholders, decision time, in/out scope, câu hỏi thầy; nhóm duyệt",4
 T002,1,1,M2,M1,Must,R01,KPI tree và business cost,T001,T008,docs/kpi_cost.md,"Định nghĩa/formula, baseline, ngưỡng dự kiến, over/under cost scenario, owner; không claim tác động thực",4
-T003,1,1,M5,M2,Must,R12,Thiết lập repo và quy tắc agent,,T008;T034,README.md; AGENTS.md; repo,"5 thành viên có quyền; branch/PR, AI policy xác nhận hoặc ghi blocker; không secret",4
+T003,1,1,M5,M2,Must,R12,Thiết lập repo và quy định sử dụng công cụ hỗ trợ,,T008;T034,README.md; AGENTS.md; repo,"5 thành viên có quyền; branch/PR, AI policy xác nhận hoặc ghi blocker; không secret",4
 T004,1,1,M1,M4,Must,R02,Tải và kiểm kê Kaggle,,T005;T006,data/raw/; docs/raw_manifest.md,"Nguồn/điều khoản, schema, grain, hash, số dòng, test.csv không nhãn; raw immutable",4
 T005,1,1,M1,M3,Must,R03,Chốt dictionary và synthetic logic,T001;T004,T007;T009;T010,docs/data_dictionary.xlsx,"Đủ 7 fields, type/unit/range/logic, provenance, availability; không SalePrice dependency",6
 T006,1,1,M4,M3,Must,R07,Thiết kế split và evaluation protocol,T001;T004,T008;T009;T010;T012,docs/evaluation_protocol.md,"Reserve replay theo thời gian; train/cal/test disjoint; CV metric, seed, criteria, mask holdout labels",5

@@ -17,8 +17,8 @@ See master Tasks sheet. A task may start only after explicit dependencies Done (
 
 ## 2. Daily/weekly work cycle
 1. Owner filters Tasks by owner and status/ready; chooses one ready task. Confirm source files/versions and dependency evidence. Set In progress and update blockers.
-2. Read task contract, write short implementation plan, test plan and scope; use agent only per AGENTS.md. Create branch `task/Txxx-short-name`; avoid simultaneous edits to same file without coordination.
-3. Implement code yourself; make small commits, run local tests, record input/output, versions, errors and limitations. Don't overwrite raw; don't export secrets/test labels. Write notebook narrative and docs as evidence.
+2. Check the task requirements, affected files and planned tests. Create branch `task/Txxx-short-name`; avoid simultaneous edits to same file without coordination.
+3. Keep commits focused. Record the input version, test command, observed result and limitations. Don't overwrite raw; don't export secrets/test labels. Write notebook narrative and docs as evidence.
 4. Open pull request referencing Task ID; include summary, upstream versions, acceptance checklist, tests run + evidence, known limitations, affected downstream IDs. Mark In review. Reviewer is different person; verify evidence and rerun key tests. If fail, return In progress/Blocked, not Done.
 5. Owner/reviewer merge with approval, record commit/link/evidence and status Done. Notify downstream owner. If changes invalidate earlier artifacts, reopen affected tasks; update decision log and regenerate relevant outputs.
 6. Weekly sync: review blocked tasks, dependencies, gates, risk log, version consistency, actual time vs plan. Scope additions only after Must and approval. One shared tracker; no multiple conflicting status files.
