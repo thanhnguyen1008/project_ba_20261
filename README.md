@@ -2,6 +2,16 @@
 
 Đồ án Nhập môn Phân tích kinh doanh về dự đoán giá bán nhà tại Ames, Iowa. Dự án kết hợp dữ liệu giao dịch lịch sử với các biến ngữ cảnh mô phỏng, so sánh các mô hình hồi quy và triển khai công cụ định giá qua web. Kết quả thể hiện bằng USD và phản ánh dữ liệu giai đoạn 2006–2010.
 
+Học phần IT4063E, Trường Đại học Bách khoa Hà Nội. Giảng viên hướng dẫn là Dr. Bui Quoc Trung.
+
+| Thành viên nhóm 7 | Mã số sinh viên |
+|---|---|
+| Nguyen Hoang Gia Minh | 20235532 |
+| Nguyen Tat Thanh | 20235560 |
+| Nguyen Tuan Minh | 20235534 |
+| Nguyen Vu Thuy | 20235562 |
+| Vu Thuy Linh | 20235521 |
+
 ## Xem ứng dụng
 
 - [Giao diện định giá](https://projectba20261-hpl8mddzujoq4tw5k5rkzf.streamlit.app/)
