@@ -3,7 +3,7 @@
 - **Dự án:** House Price Prediction for a Real Estate Listing Platform (*HomeValue Analytics*)
 - **Notebook thực thi:** `notebooks/02_eda.ipynb` (đã chạy trọn vẹn 7 bước chuẩn Section 3.2, 0 lỗi)
 - **Dữ liệu đầu vào:** `data/processed/merged_data.csv` (`v1.2.0`, 1,460 × 88) & `data/processed/split_manifest.csv` (`v1.0.0`)
-- **Phạm vi chống rò rỉ (Anti-Leakage):** Toàn bộ thống kê và biểu đồ liên quan tới `SalePrice` **chỉ tính trên phân vùng `partition == "train"` (`n = 874`, giai đoạn `2006-01` → `2009-10`)**; tuyệt đối không nhìn nhãn của `calibration` (`187`), `test` (`187`) và `replay` (`212`). Không sửa hay xóa dữ liệu trong bước EDA.
+- **Phạm vi chống rò rỉ (Anti-Leakage):** Toàn bộ thống kê và biểu đồ liên quan tới `SalePrice` **chỉ tính trên phân vùng `partition == "train"` (`n = 874`, giai đoạn `2006-01` → `2009-10`)**. Ba tập còn lại gồm 187 dòng calibration, 187 dòng test và 212 dòng replay. Bước EDA chỉ đọc dữ liệu.
 - **Ngưỡng KPI tham chiếu (chốt theo `docs/kpi_cost.md` & `reports/report_v1.md`):** Tỷ lệ dự đoán trong **`±15%` ≥ 80%**, **`MAE ≤ $20,000`**, **`RMSE ≤ $30,000`**, **`MAPE ≤ 12%`**, **`R² ≥ 0.85`**, coverage biên **`90%`**.
 
 ---
@@ -36,7 +36,7 @@
 - **Key / Target / EDA-only (3):** `Id`, `SalePrice`, `DaysOnMarket`.
 - **Biến tính tạm chỉ dùng trong bộ nhớ cho EDA (3 — không ghi vào `data/`):**
   - `HouseAge = max(0, YrSold - YearBuilt)` *(đơn vị: năm)*
-  - `PricePerSqm = SalePrice / (GrLivArea × 0.09290304)` *(đơn vị: USD/m² — **tuyệt đối không đưa vào predictor**)*
+  - `PricePerSqm = SalePrice / (GrLivArea × 0.09290304)` (USD/m²). Chỉ số này dùng cho EDA vì công thức chứa giá bán.
   - `AmenityScore = 100 × [0.4 / (1 + DistanceToSchool) + 0.3 / (1 + DistanceToHospital) + 0.3 / (1 + DistanceToTransit)]` *(thang điểm tổng hợp `0–100` theo `docs/DATA_MODEL_CONTRACT.md` §4)*
 - **Temporal (5):** `YearBuilt`, `YearRemodAdd`, `GarageYrBlt`, `YrSold`, `MoSold`.
 - **Ordinal (23):** `OverallQual`, `OverallCond`, `ExterQual`, `BsmtQual`, `KitchenQual`, `RenovationLevel`, ...
@@ -139,11 +139,11 @@ Kiểm tra bản gốc `data/raw/train.csv` với `keep_default_na=False` trên 
 
 | Mã lỗi | Cột / Nhóm cột | Phát hiện trên `df_train` (`n = 874`) | Mức độ rủi ro tới KPI / Model | Hành động bàn giao cho Module 3 / Module 4 |
 |---|---|---|---|---|
-| **DQ-01** | `PoolQC`, `MiscFeature`, `Alley`, `Fence`, `FireplaceQu`, `Garage*`, `Bsmt*`, `MasVnrType` (`"None"`) | 15 cột có `NA` là **vắng mặt cấu trúc** + `MasVnrType` có **`526` dòng (`60.18%`)** là chuỗi `"None"` cấu trúc | **Cao** (xóa dòng sẽ mất gần hết dữ liệu; điền `0` cho `GarageYrBlt` sẽ tạo ngoại lai 2,000 năm) | Điền `"None"` (phân loại) hoặc `0` (diện tích/số lượng) + cờ `HasGarage`/`HasBasement`. **Ngoại lệ `GarageYrBlt`:** tuyệt đối không điền `0` — điền bằng `YearBuilt` (hoặc median train) kèm `HasGarage`, hoặc loại bỏ ở Module 4 do cộng tuyến cao với `YearBuilt` (`r = +0.825`) |
+| **DQ-01** | `PoolQC`, `MiscFeature`, `Alley`, `Fence`, `FireplaceQu`, `Garage*`, `Bsmt*`, `MasVnrType` (`"None"`) | 15 cột có `NA` là **vắng mặt cấu trúc** + `MasVnrType` có **`526` dòng (`60.18%`)** là chuỗi `"None"` cấu trúc | **Cao** (xóa dòng sẽ mất gần hết dữ liệu; điền `0` cho `GarageYrBlt` sẽ tạo ngoại lai 2,000 năm) | Điền `"None"` (phân loại) hoặc `0` (diện tích/số lượng) + cờ `HasGarage`/`HasBasement`. **Ngoại lệ `GarageYrBlt`:** giá trị `0` không biểu diễn một năm hợp lệ — điền bằng `YearBuilt` (hoặc median train) kèm `HasGarage`, hoặc loại bỏ ở Module 4 do cộng tuyến cao với `YearBuilt` (`r = +0.825`) |
 | **DQ-02** | `LotFrontage` (`149`), `MasVnrType`/`MasVnrArea` (`2` true NA), `BsmtExposure` (`Id=949`), `BsmtFinType2` (`Id=333`), `Electrical` | Thiếu dữ liệu thực sự (gồm cả 2 căn có tầng hầm nhưng thiếu lẻ 1 thuộc tính) | **Trung bình** | Fit imputer **chỉ trên train fold**: median theo `Neighborhood` cho `LotFrontage`, `0`/`"None"` cho `MasVnr*`, mode cho `Electrical` & 2 căn tầng hầm thiếu lẻ |
 | **DQ-03** | `GrLivArea` vs `SalePrice` | 2 căn giao dịch `Partial` diện tích `>4,000 sq ft`, giá `<$200k` (`Id = 524` — **liên kết kép với `DQ-04`** — và `Id = 1299`); giữ nguyên 2 căn siêu sang (`Id = 692`, `Id = 1183`) | **Cao** (kéo lệch OLS, tăng RMSE/MAPE) | Cân nhắc loại `Id = 524, 1299` **chỉ trên tập `train`** ở Module 3 (giữ nguyên `calibration`/`test`/`replay` để đánh giá không thiên lệch, ghi log trước/sau) |
 | **DQ-04** | `YrSold`, `YearRemodAdd`, `YearBuilt` | `Id = 524` có `YrSold (2007) < YearRemodAdd (2008)`; 103 dòng train xây trước 1950 có `YearRemodAdd == 1950` | **Thấp–Trung bình** | Kẹp `YearsSinceRenovation = max(0, YrSold - YearRemodAdd)` và giữ quy ước pre-1950 đồng nhất |
-| **DQ-05** | `SalePrice` (`skew=2.11`), `LotArea` (`skew=12.40`) | Phân phối lệch phải mạnh, đuôi nặng | **Cao** (vi phạm giả định phần dư chuẩn) | Dùng `np.log1p(SalePrice)` khi huấn luyện Linear/Ridge/Lasso (nghịch đảo về USD khi chấm); cân nhắc log1p cho `LotArea` |
+| **DQ-05** | `SalePrice` (`skew=2.11`), `LotArea` (`skew=12.40`) | Phân phối lệch phải mạnh, đuôi nặng | **Cao** (các giao dịch giá cao có thể chi phối sai số bình phương) | Dùng `np.log1p(SalePrice)` khi huấn luyện Linear/Ridge/Lasso (nghịch đảo về USD khi chấm); cân nhắc log1p cho `LotArea` |
 | **DQ-06** | `GarageCars`/`GarageArea` (`0.88`), `TotalBsmtSF`/`1stFlrSF` (`0.85`), `GrLivArea`/`TotRmsAbvGrd` (`0.83`), `YearBuilt`/`GarageYrBlt` (`0.83`), `DistanceTo*`/`Neighborhood` | Đa cộng tuyến nội bộ cao | **Trung bình–Cao** (bất ổn hệ số Linear) | Kiểm tra VIF trong train fold, gộp `TotalFloorArea`, ưu tiên Ridge/Lasso và Tree Ensembles |
 | **DQ-07** | `MSSubClass`, 7 cột phân loại lệch `≥ 95%` (`Utilities` 100%, `Street` 99.9%...) & nhóm **Rare Categories** (`n ≤ 5` như `Blueste`, `NPkVill`, `OverallQual` 1–2, nhãn hiếm ở `Exterior1st`/`SaleType`/`Condition1`) | `MSSubClass` lưu số nguyên nhưng là danh nghĩa; `Utilities` hằng số trên train; nhãn hiếm dễ rơi vào validation fold mà vắng mặt trong train fold khi CV | **Thấp–Trung bình** (có thể gây lỗi runtime khi gặp nhãn lạ ở CV/API) | Ép kiểu `MSSubClass` sang chuỗi danh nghĩa ở Module 3; loại/gộp biến gần hằng số và cấu hình `OneHotEncoder(handle_unknown="ignore")` (hoặc `min_frequency`) trong pipeline Module 4 |
 

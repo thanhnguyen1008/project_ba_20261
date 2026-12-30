@@ -3,7 +3,7 @@
 - **Dự án:** House Price Prediction for a Real Estate Listing Platform (*HomeValue Analytics*)
 - **Phiên bản báo cáo:** `v1.3` (đã đồng bộ ngưỡng KPI theo `docs/kpi_cost.md` và nâng cấp generator lên `v1.2.0`: per-row deterministic seed theo `(seed, Id)`, log đủ 3 lỗi thời gian, công thức `DaysOnMarket`/`HouseAge` đầy đủ và quy tắc fallback `Neighborhood` lúc deploy)
 - **Phạm vi lịch sử:** Giao dịch nhà ở tại Ames, Iowa (giai đoạn `2006-01` đến `2010-07`, đơn vị `USD`)
-- **Tài liệu chuẩn tham chiếu:** `docs/RealEstate_House_Price_Prediction_Project_Announcement.pdf`, `docs/PROJECT_SPEC.md`, `docs/DATA_MODEL_CONTRACT.md`, `docs/kpi_cost.md`
+- **Tài liệu chuẩn tham chiếu:** *Project Announcement* (tài liệu học phần), `docs/PROJECT_SPEC.md`, `docs/DATA_MODEL_CONTRACT.md`, `docs/kpi_cost.md`
 
 ---
 
@@ -114,7 +114,7 @@ Báo cáo giá trị trung bình $\frac{1}{n}\sum_{i=1}^{n} C_i$ đồng thời 
 
 ### 4.2 Kiến trúc sinh dữ liệu tổng hợp không rò rỉ (`src/generate_synthetic.py`, `v1.2.0`)
 Để khắc phục hoàn toàn lỗi rò rỉ biến mục tiêu và các trường hợp biên đặc thù của bộ Ames Housing, pipeline sinh dữ liệu (`version = 1.2.0`, `seed = 42`) tuân thủ các nguyên tắc:
-1. **Chống Target Leakage tuyệt đối:** Hàm sinh chỉ được phép đọc 9 cột trước giao dịch (`Id`, `Neighborhood`, `YearBuilt`, `YearRemodAdd`, `GrLivArea`, `OverallQual`, `OverallCond`, `YrSold`, `MoSold`) và ném lỗi `ValueError` nếu phát hiện `SalePrice` trong đầu vào.
+1. **Đầu vào của bộ sinh dữ liệu:** Hàm sinh chỉ được phép đọc 9 cột trước giao dịch (`Id`, `Neighborhood`, `YearBuilt`, `YearRemodAdd`, `GrLivArea`, `OverallQual`, `OverallCond`, `YrSold`, `MoSold`) và ném lỗi `ValueError` nếu phát hiện `SalePrice` trong đầu vào.
 2. **Tái lập ở cấp độ từng căn nhà (Row-Level Determinism):** Mỗi bản ghi khởi tạo RNG riêng từ hàm băm `SHA-256(f"{seed}:{Id}")`, đảm bảo cùng một `Id` luôn sinh ra giá trị giống hệt nhau dù chạy trên tập đầy đủ, tập con (sau khi lọc ngoại lai) hay tách batch `train.csv` / `test.csv`.
 3. **Xử lý đặc thù dữ liệu Ames & Kiểm toán đủ 3 lỗi thời gian:**
    - Quy tắc pre-1950 (`YearBuilt < 1950 & YearRemodAdd == 1950`, gồm **166 bản ghi** trong `train.csv`): quy ước là chưa ghi nhận cải tạo (`RenovationCount = 0`, `RenovationLevel = "None"`).
@@ -161,7 +161,7 @@ Chi tiết đầy đủ được quản lý tại `docs/data_dictionary.md`. M�
 
 ## 6. Kiểm tra Chất lượng Merge (QC), Split Manifest & Kiểm thử Tự động
 
-### 6.1 Kết quả Merge QC (`reports/merge_qc.md`, generator `v1.2.0`)
+### 6.1 Kết quả kiểm tra phép nối (generator `v1.2.0`)
 - `data/processed/merged_data.csv`: **1,460 dòng × 88 cột** (81 cột gốc + 7 cột synthetic; SHA-256: `840630442c8d154652c2bd1ea98c84c4bcdff26579415b1793ec81046b743462`).
 - Kiểm tra toàn vẹn: **0 dòng trùng lặp**, **0 dòng bị mất**, **0 giá trị null** ở cả 7 cột synthetic, cột `SalePrice` khớp 100% bản gốc, ràng buộc `RenovationCount == 0 ⇔ RenovationLevel == "None"` đạt 100%.
 - Kiểm tra đặc thù Ames & 3 lỗi thời gian: **166 bản ghi** (`YearBuilt < 1950 & YearRemodAdd == 1950`) được xử lý đúng về `RenovationCount = 0 / "None"`; `YrSold < YearRemodAdd`: **1 bản ghi** (`Id = 524`), `YrSold < YearBuilt`: **0**, `YearRemodAdd < YearBuilt`: **0** (tất cả đều được lưu vết trong `generation_metadata.json`).
@@ -210,7 +210,7 @@ Lệnh kiểm thử `python -m unittest discover -s tests -v` đã chạy và đ
 | Synthetic Data Generator | `src/generate_synthetic.py` | Hoàn thành (`v1.2.0`, `seed=42`) |
 | Synthetic Tables, Chart & Metadata | `data/synthetic/property_context.csv`, `market_context.csv`, `generation_metadata.json`, `reports/figures/market_interest_rate_trend.png` | Hoàn thành |
 | Complete Data Dictionary | `docs/data_dictionary.md` | Hoàn thành (`v1.2.0`) |
-| Merged Dataset & QC Report | `data/processed/merged_data.csv`, `reports/merge_qc.md` | Hoàn thành |
+| Bảng ghép và kết quả kiểm tra | `data/processed/merged_data.csv`, mục 6.1 của báo cáo này | Hoàn thành |
 | Split Manifest & Metadata | `src/create_split.py`, `data/processed/split_manifest.csv`, `split_metadata.json` | Hoàn thành (`v1.0.0`, `seed=42`) |
 | Automated Contract Tests | `tests/test_data_and_split.py` | Hoàn thành (**12/12 PASS**) |
 | Báo cáo tổng hợp Module 1 | `reports/report_v1.md` | Hoàn thành (`v1.3`) |
