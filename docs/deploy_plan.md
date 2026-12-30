@@ -1,6 +1,6 @@
 # Deploy plan (T035)
 
-Status: proposed, not yet deployed. Check current quotas on the providers' pages before use.
+The API runs on Render and the interface on Streamlit Community Cloud. [Deployment settings](deployment.md) · [Recorded smoke test](../reports/smoke_test.md)
 
 | Part | Host | Settings |
 |---|---|---|

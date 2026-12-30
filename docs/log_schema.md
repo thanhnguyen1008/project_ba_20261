@@ -36,7 +36,7 @@ lines from the Render Logs page into a file, then rebuild the JSON Lines file an
 
 ```bash
 grep -o 'PREDICTION_LOG .*' render.log | cut -d' ' -f2- > data/monitoring/prediction_logs.jsonl
-python -m src.monitor
+python -m src.monitor --data data/monitoring
 ```
 
 Render keeps service logs for a limited time, so export them regularly. Rejected requests are only
