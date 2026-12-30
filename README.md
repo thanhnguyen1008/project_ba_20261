@@ -14,6 +14,7 @@ Học phần IT4063E, Trường Đại học Bách khoa Hà Nội. Giảng viên
 
 ## Xem ứng dụng
 
+- [Báo cáo cuối kỳ (PDF)](final_report.pdf)
 - [Giao diện định giá](https://projectba20261-hpl8mddzujoq4tw5k5rkzf.streamlit.app/)
 - [Tài liệu và thử API](https://ames-house-price-api-auvb.onrender.com/docs)
 - [Phân tích thị trường](reports/insights.md) và [báo cáo giám sát mô hình](reports/monitoring_report.md)
