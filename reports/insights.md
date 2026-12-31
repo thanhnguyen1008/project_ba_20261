@@ -33,7 +33,8 @@ Các biến mô phỏng đóng góp nhỏ (lớn nhất là khoảng cách đế
 1. Dùng giá ước tính và khoảng giá làm mốc tham chiếu; tin có giá chào ngoài khoảng thì xem lại.
 2. Thu thập chính xác diện tích và đánh giá chất lượng, vì đây là hai đầu vào ảnh hưởng nhiều nhất.
 3. So sánh trong cùng khu vực, vì giá trung vị giữa các khu chênh nhau hơn ba lần.
-4. Khoảng giá rộng cố định khoảng ±43.200 USD, nên với nhà giá thấp cần thêm thẩm định của người môi giới.
+4. Biên dự báo khoảng 43.202 USD mỗi phía, với cận dưới tối thiểu bằng 0. Với nhà giá thấp, đối chiếu thêm các giao dịch tương tự.
+5. Đề xuất chuyển những căn có giá dự báo trên 250.000 USD sang thẩm định. Khoảng giá chỉ bao phủ 26/36 căn thuộc nhóm này. Nhóm 20% giá dự báo cao nhất gồm 37 căn, trong đó 27 căn nằm trong khoảng.
 
 ## 4. Hạn chế
 

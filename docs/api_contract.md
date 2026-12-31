@@ -55,7 +55,7 @@ test record differ slightly unless the original context values are sent.
 `lower_bound`, `upper_bound`, `target_coverage`, `derived_context`, `warnings`, `model_inputs`.
 
 The interval is `estimate ± q` (split conformal, `models/interval_calibration.json`), floored at 0.
-Its width is the same for every home.
+The nominal width is 2q ($86,404.25 for model 1.0.0). The floor narrows intervals when the estimate is below q. Rounding each endpoint to cents can change the displayed width by one cent.
 
 ## Prediction log (input to Module 7)
 

@@ -17,3 +17,4 @@ data/monitoring/
 /reports/monitoring/prediction_export.csv
 *.log
 ~$*
+/reports/monitoring_live/

@@ -128,14 +128,14 @@ def main() -> None:
     manifest, meta = create_split_manifest(merged_df, seed=args.seed)
 
     args.out_manifest.parent.mkdir(parents=True, exist_ok=True)
-    manifest.to_csv(args.out_manifest, index=False)
+    manifest.to_csv(args.out_manifest, index=False, lineterminator="\n")
 
     meta["input_merged_csv"] = str(args.merged)
     meta["input_merged_sha256"] = sha256_file(args.merged)
     meta["output_manifest_csv"] = str(args.out_manifest)
     meta["output_manifest_sha256"] = sha256_file(args.out_manifest)
 
-    args.out_metadata.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    args.out_metadata.write_text(json.dumps(meta, indent=2), encoding="utf-8", newline="\n")
     print(f"Created split_manifest ({len(manifest)} rows): {meta['partition_counts']} | replay >= {meta['replay_cutoff_ym']}")
 
 

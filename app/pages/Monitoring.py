@@ -5,16 +5,23 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-SUMMARY = Path(__file__).resolve().parents[2] / "reports/monitoring/summary.json"
+REPORTS = Path(__file__).resolve().parents[2] / "reports"
 
 st.set_page_config(page_title="Monitoring", page_icon="📈", layout="wide")
 st.title("Model monitoring")
-st.caption("Historical replay simulation, not live market data.")
-if not SUMMARY.exists():
-    st.info("No report yet. Run `python -m src.replay` and then `python -m src.monitor`.")
+paths = {"Historical replay": REPORTS / "monitoring/summary.json",
+         "API log": REPORTS / "monitoring_live/summary.json"}
+available = [name for name, path in paths.items() if path.exists()]
+if not available:
+    st.info("No report yet. Run `python -m src.monitor` after collecting predictions.")
     st.stop()
 
-summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
+selection = st.selectbox("Report", available) if len(available) > 1 else available[0]
+summary_path = paths[selection]
+summary = json.loads(summary_path.read_text(encoding="utf-8"))
+live = summary.get("source") == "live"
+st.caption("API log grouped by week starting Monday (UTC)." if live else
+           "Historical replay simulation. Shifted batches reuse the largest reserved homes.")
 rolling = summary["rolling"]
 
 
@@ -22,11 +29,11 @@ def money(value):
     return "N/A" if value is None else f"${value:,.0f}"
 
 
-st.caption(
-    f"Model {', '.join(summary['model_versions'])} · invalid requests {summary['n_invalid_requests']} "
-    f"({summary['invalid_rate']:.1%}) · batches `normal_*`: reserved homes in date order; "
-    "`shift_*`: the largest of those homes, to simulate drift."
-)
+rate = summary["invalid_rate"]
+invalid = "N/A" if rate is None else f"{summary['n_invalid_requests']} ({rate:.1%})"
+st.caption(f"Model {', '.join(summary['model_versions'])} · invalid requests {invalid}")
+if summary.get("unreadable_log_lines"):
+    st.warning(f"Unreadable log lines: {summary['unreadable_log_lines']}")
 
 columns = st.columns(4)
 columns[0].metric("Predictions", summary["n_predictions"])
@@ -37,7 +44,7 @@ columns[3].metric("Interval coverage",
 for alert in rolling["alerts"]:
     st.error(alert)
 
-series_path = SUMMARY.with_name("rolling.csv")
+series_path = summary_path.with_name("rolling.csv")
 if series_path.exists():
     series = pd.read_csv(series_path, parse_dates=["revealed_at_utc"])
     window = summary["policy"]["window"]
@@ -49,7 +56,7 @@ if series_path.exists():
             limit = summary["baseline"][metric] * (1 + summary["policy"]["error_increase"])
             chart = series.set_index("revealed_at_utc")[[metric]].assign(alert_limit=limit)
             column.markdown(f"**{metric.split('_')[0]} (USD), last {window} labels**")
-            column.line_chart(chart, x_label="Simulated feedback arrival (UTC)",
+            column.line_chart(chart, x_label="Feedback arrival (UTC)",
                               color=["#1f77b4", "#d62728"])
         st.caption("Red line: alert limit (baseline + 20%). Each point shows a feedback wave.")
 
@@ -68,7 +75,7 @@ st.dataframe(psi.loc[key_features])
 st.caption(f"Alert at PSI ≥ {summary['policy']['psi_alert']}.")
 with st.expander("Context features (never trigger an alert)"):
     st.caption(
-        "Calendar fields differ by construction because replay is later than training; "
+        "Calendar fields are tracked separately. "
         "interest rate and distances are simulated."
     )
     st.dataframe(psi.drop(index=key_features))
