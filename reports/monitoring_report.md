@@ -34,7 +34,7 @@ Hai đợt `shift` có PSI của `GrLivArea` khoảng 0,77 và 0,79.
 
 - Cảnh báo lệch dữ liệu bật đúng với kịch bản đã tạo: nhà trong hai đợt `shift` lớn hơn hẳn dữ liệu huấn luyện.
 - RMSE của hai đợt `shift` vượt ngưỡng, nhưng MAPE không tăng. Nhà lớn thường đắt hơn nên sai số tính bằng USD lớn hơn; chưa đủ để kết luận mô hình kém đi.
-- RMSE trên cửa sổ 50 nhãn dao động mạnh, có lúc vượt ngưỡng cả ở giai đoạn `normal`. Cần đối chiếu với kết quả theo đợt.
+- RMSE trên cửa sổ 50 nhãn dao động mạnh, vượt ngưỡng khi mới nhận 126 và 150 nhãn từ hai lô `normal` (32.090,23 và 29.601,92 USD). Cần đối chiếu với kết quả theo đợt.
 
 **Đề xuất:** xem lại mô hình khi có dữ liệu mới thật, chưa tự động huấn luyện lại từ kết quả mô phỏng này.
 

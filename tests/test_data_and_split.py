@@ -1,5 +1,6 @@
 """Automated contract tests for synthetic data generation (v1.1.0), merge integrity, and split manifest."""
 
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -26,8 +27,9 @@ from generate_synthetic import (  # noqa: E402
 class TestDataAndSplit(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.raw_train = pd.read_csv(ROOT / "data/raw/train.csv")
-        cls.raw_test = pd.read_csv(ROOT / "data/raw/test.csv")
+        train, test = ROOT / "data/raw/train.csv", ROOT / "data/raw/test.csv"
+        cls.raw_train = pd.read_csv(train) if train.exists() else None
+        cls.raw_test = pd.read_csv(test) if test.exists() else None
         cls.prop_ctx = pd.read_csv(ROOT / "data/synthetic/property_context.csv", keep_default_na=False)
         cls.mkt_ctx = pd.read_csv(ROOT / "data/synthetic/market_context.csv")
         cls.merged = pd.read_csv(ROOT / "data/processed/merged_data.csv", keep_default_na=True)
@@ -35,19 +37,25 @@ class TestDataAndSplit(unittest.TestCase):
         cls.manifest = pd.read_csv(ROOT / "data/processed/split_manifest.csv")
         cls.gen_meta = json.loads((ROOT / "data/synthetic/generation_metadata.json").read_text(encoding="utf-8"))
 
+        # Generation needs only the original property fields preserved in the merge.
+        cls.properties = cls.merged if cls.raw_train is None else cls.raw_train
+
+    @unittest.skipUnless((ROOT / "data/raw/train.csv").exists(), "Requires original Kaggle train.csv")
     def test_raw_immutability_and_keys(self) -> None:
+        digest = hashlib.sha256((ROOT / "data/raw/train.csv").read_bytes()).hexdigest()
+        self.assertEqual(digest, self.gen_meta["input_raw_train_sha256"])
         self.assertEqual(len(self.raw_train), 1460)
         self.assertTrue(self.raw_train["Id"].is_unique)
         self.assertTrue((self.raw_train["SalePrice"] > 0).all())
 
     def test_anti_leakage_guard(self) -> None:
         with self.assertRaises(ValueError):
-            generate_property_context(self.raw_train, self.mkt_ctx, seed=42)
+            generate_property_context(self.properties, self.mkt_ctx, seed=42)
         with self.assertRaises(ValueError):
-            generate_context(self.raw_train, market_df=self.mkt_ctx, seed=42)
+            generate_context(self.properties, market_df=self.mkt_ctx, seed=42)
 
     def test_synthetic_determinism(self) -> None:
-        pre = self.raw_train[PRE_DECISION_COLUMNS].copy()
+        pre = self.properties[PRE_DECISION_COLUMNS].copy()
         mkt_a = generate_market_context(2006, 1, 2010, 7, seed=42)
         mkt_b = generate_market_context(2006, 1, 2010, 7, seed=42)
         pd.testing.assert_frame_equal(mkt_a, mkt_b)
@@ -58,7 +66,7 @@ class TestDataAndSplit(unittest.TestCase):
         pd.testing.assert_frame_equal(prop_a, self.prop_ctx)
 
     def test_synthetic_domains_and_consistency(self) -> None:
-        self.assertEqual(len(self.prop_ctx), len(self.raw_train))
+        self.assertEqual(len(self.prop_ctx), len(self.properties))
         self.assertTrue(self.prop_ctx["Id"].is_unique)
         self.assertTrue(self.prop_ctx["DistanceToSchool"].between(0.1, 10.0).all())
         self.assertTrue(self.prop_ctx["DistanceToHospital"].between(0.2, 15.0).all())
@@ -88,6 +96,7 @@ class TestDataAndSplit(unittest.TestCase):
         self.assertGreaterEqual(int(row_524["RenovationCount"]), 1)
         self.assertIn(row_524["RenovationLevel"], {"Minor", "Major"})
 
+    @unittest.skipUnless((ROOT / "data/raw/test.csv").exists(), "Requires original Kaggle test.csv")
     def test_all_three_chronology_anomalies_logged(self) -> None:
         # Kaggle test.csv contains real instances of all 3 chronology anomalies
         _, _, test_audit = generate_context(self.raw_test, market_df=self.mkt_ctx, seed=42)
@@ -97,10 +106,16 @@ class TestDataAndSplit(unittest.TestCase):
 
     def test_row_level_subset_invariance(self) -> None:
         # Removing Id=1 must NOT alter synthetic values generated for remaining IDs (e.g., Id=2..20)
-        subset = self.raw_train[PRE_DECISION_COLUMNS].iloc[1:20].copy()
+        subset = self.properties[PRE_DECISION_COLUMNS].iloc[1:20].copy()
         sub_prop, _, _ = generate_context(subset, market_df=self.mkt_ctx, seed=42)
         expected = self.prop_ctx[self.prop_ctx["Id"].isin(subset["Id"])].reset_index(drop=True)
         pd.testing.assert_frame_equal(sub_prop.reset_index(drop=True), expected)
+
+    def test_single_property_with_shared_rates(self) -> None:
+        home = self.properties.loc[self.properties.Id == 1, PRE_DECISION_COLUMNS]
+        one, _, _ = generate_context(home, market_df=self.mkt_ctx, seed=42)
+        expected = self.prop_ctx[self.prop_ctx.Id == 1].reset_index(drop=True)
+        pd.testing.assert_frame_equal(one.reset_index(drop=True), expected)
 
     def test_distance_unbiased_around_base(self) -> None:
         # Compare realized overall mean against expected base mean across all 1,460 rows
@@ -113,15 +128,17 @@ class TestDataAndSplit(unittest.TestCase):
         self.assertAlmostEqual(float(self.merged["DistanceToHospital"].mean()), exp_hosp, delta=0.10)
         self.assertAlmostEqual(float(self.merged["DistanceToTransit"].mean()), exp_transit, delta=0.05)
 
-    def test_reusable_generate_context_and_fallback(self) -> None:
-        # 1. Run reusable generate_context on Kaggle test.csv (Id 1461..2919)
+    @unittest.skipUnless((ROOT / "data/raw/test.csv").exists(), "Requires original Kaggle test.csv")
+    def test_reusable_generate_context(self) -> None:
+        # Run reusable generate_context on Kaggle test.csv (Id 1461..2919)
         test_prop, _, test_audit = generate_context(self.raw_test, market_df=self.mkt_ctx, seed=42)
         self.assertEqual(len(test_prop), len(self.raw_test))
         self.assertEqual(set(test_prop["Id"]), set(self.raw_test["Id"]))
         self.assertEqual(test_audit["interest_rate_fallback_count"], 0)
 
-        # 2. Out-of-domain future date (2026-06) triggers fallback cleanly without KeyError
-        future_row = self.raw_test[PRE_DECISION_COLUMNS].iloc[[0]].copy()
+    def test_future_rate_fallback(self) -> None:
+        # Out-of-domain future date (2026-06) triggers fallback cleanly without KeyError
+        future_row = self.properties[PRE_DECISION_COLUMNS].iloc[[0]].copy()
         future_row["Id"] = 99999
         future_row["YrSold"] = 2026
         future_row["MoSold"] = 6
@@ -138,11 +155,13 @@ class TestDataAndSplit(unittest.TestCase):
         self.assertTrue(used_custom)
         self.assertEqual(rate_custom, 6.75)
 
-    def test_merge_integrity_and_lagged_rate(self) -> None:
+    @unittest.skipUnless((ROOT / "data/raw/train.csv").exists(), "Requires original Kaggle train.csv")
+    def test_merge_integrity(self) -> None:
         self.assertEqual(len(self.merged), len(self.raw_train))
         self.assertEqual(self.merged.shape[1], self.raw_train.shape[1] + 7)
         self.assertTrue((self.merged["SalePrice"].values == self.raw_train["SalePrice"].values).all())
 
+    def test_lagged_rate(self) -> None:
         rate_map = self.mkt_ctx.set_index(["ReferenceYear", "ReferenceMonth"])["LocalInterestRate"].to_dict()
         expected_rates = [
             rate_map[prior_year_month(int(y), int(m))]

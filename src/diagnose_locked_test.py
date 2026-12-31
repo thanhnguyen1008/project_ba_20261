@@ -63,10 +63,10 @@ def frozen_test(root):
     for metric, value in observed.items():
         np.testing.assert_allclose(value, official["test"][metric], rtol=1e-10, atol=1e-6,
                                    err_msg=f"Locked test metric changed: {metric}")
-    return actual, prediction, float(train_y.median()), model_hash
+    return actual, prediction, float(train_y.median()), model_hash, margin
 
 
-def price_bands(actual, prediction):
+def price_bands(actual, prediction, margin):
     order = np.argsort(prediction, kind="stable")
     groups = []
     for number, group in enumerate(np.array_split(order, 5), 1):
@@ -79,6 +79,8 @@ def price_bands(actual, prediction):
             "mean_actual_USD": float(np.mean(actual[group])),
             "mean_residual_USD": float(np.mean(residual)),
             "MAE_USD": float(np.mean(np.abs(residual))),
+            "covered": int((np.abs(residual) <= margin).sum()),
+            "within_15_pct_count": int((np.abs(residual) <= 0.15 * actual[group]).sum()),
         })
     return pd.DataFrame(groups)
 
@@ -118,8 +120,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "reports")
     out = parser.parse_args().output_dir
-    actual, prediction, median, model_hash = frozen_test(ROOT)
-    bands = price_bands(actual, prediction)
+    actual, prediction, median, model_hash, margin = frozen_test(ROOT)
+    bands = price_bands(actual, prediction, margin)
     out.mkdir(parents=True, exist_ok=True)
     bands.to_csv(out / "residual_by_price_band.csv", index=False, float_format="%.6f")
     save_figure(bands, actual - prediction, out / "residual_diagnostics.png")

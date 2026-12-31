@@ -1,6 +1,6 @@
 # T020 và T021 · Từ điển đặc trưng
 
-Module 4 lấy bảng sạch v1.1.0 từ Module 3 và dùng danh sách trường đầu vào của [data contract](DATA_MODEL_CONTRACT.md). T007 chưa có hợp đồng API được duyệt trong repo. Bảng này mô tả schema cho pipeline và chưa phải schema triển khai cuối cùng.
+Module 4 sử dụng bảng sạch v1.1.0 và các trường trong [hợp đồng dữ liệu](DATA_MODEL_CONTRACT.md). Bảng dưới đây mô tả đầu vào của mô hình. Xem [hợp đồng API](api_contract.md) để đối chiếu tên trường, đơn vị và giá trị mặc định khi triển khai.
 
 | Trường đầu vào | Đơn vị hoặc kiểu | Thời điểm biết |
 |---|---|---|

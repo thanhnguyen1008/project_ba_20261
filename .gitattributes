@@ -1,5 +1,7 @@
-data/processed/clean_data.csv text eol=lf
-data/processed/clean_metadata.json text eol=lf
 docs/cleaning_audit_log.csv text eol=lf
 reports/cleaning/*.csv text eol=lf
 final_report.pdf binary
+data/processed/*.csv text eol=lf
+data/processed/*.json text eol=lf
+data/synthetic/*.csv text eol=lf
+data/synthetic/*.json text eol=lf

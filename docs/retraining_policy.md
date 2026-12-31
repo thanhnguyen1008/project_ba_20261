@@ -5,16 +5,23 @@ Status: proposal for team review. Thresholds are heuristics from `docs/DATA_MODE
 ## Run
 
 ```bash
-uvicorn api.main:app --port 8000       # terminal 1
+PREDICTION_LOG=data/monitoring/demo/prediction_logs.jsonl uvicorn api.main:app --port 8000       # terminal 1
 python -m src.replay                   # terminal 2: predict, then reveal prices
 python -m src.monitor                  # writes reports/monitoring/
 streamlit run app/Home.py              # Monitoring page is in the sidebar
 ```
 
+Use a dedicated demo server for the replay. The command above uses POSIX syntax. In PowerShell set
+`$env:PREDICTION_LOG="data/monitoring/demo/prediction_logs.jsonl"` before starting Uvicorn.
+For API traffic run `python -m src.monitor --data data/monitoring`. The default output is
+`reports/monitoring_live/`. Weeks start at 00:00 UTC on Monday. A missing week or fewer than
+50 observations interrupts the drift streak. Use separate inputs for each source and model version.
+The baseline must match the model version. For exports see [log schema](log_schema.md).
+
 ## Method
 
 - Reference: the training inputs. Drift: PSI per feature, numeric features in training quintiles,
-  categories under 5% of training pooled, at least 50 rows.
+  categories under 5% of training pooled, unseen values in a separate bin. Add 0.5 to each bin count before normalizing. Require at least 50 rows.
 - Error: MAE, RMSE and interval coverage on matched labels, at least 50. The rolling window uses
   the last 50 by feedback arrival time. Labels with the same arrival time appear as one chart point.
   Prediction time and ID break ties within a wave.

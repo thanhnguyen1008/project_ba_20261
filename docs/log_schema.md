@@ -17,7 +17,7 @@ No personal data is stored.
 
 ## invalid_requests.jsonl
 
-`timestamp_utc` only, one line per request rejected by validation.
+For API traffic, each row contains only `timestamp_utc`. During replay the client writes one row per HTTP 422 with the batch, historical Id and status. An empty replay file records a run with no validation failures.
 
 ## feedback.csv (delayed actual prices)
 
@@ -35,12 +35,16 @@ Each accepted prediction is also printed to the service log as `PREDICTION_LOG {
 lines from the Render Logs page into a file, then rebuild the JSON Lines file and run the monitor:
 
 ```bash
+mkdir -p data/monitoring
 grep -o 'PREDICTION_LOG .*' render.log | cut -d' ' -f2- > data/monitoring/prediction_logs.jsonl
 python -m src.monitor --data data/monitoring
 ```
 
 Render keeps service logs for a limited time, so export them regularly. Rejected requests are only
-counted in the local file.
+counted in the local file. Export into a fresh directory for the same period and model version.
+Missing rejection logs or unreadable JSON lines make the invalid rate unavailable (N/A).
+A present, empty rejection file means zero rejected requests for that period.
+The default API report goes to `reports/monitoring_live/`. Keep replay traffic on a separate API process.
 
 Keep feedback and row-level logs in `data/monitoring/`. Publish only aggregate metrics and
 label-free evidence from `reports/monitoring/`.

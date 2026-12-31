@@ -57,12 +57,23 @@ def batches(rows):
     }
 
 
+def save_logs(output, logged, skipped):
+    """Replace both files, including an empty rejection log after a clean run."""
+    output.mkdir(parents=True, exist_ok=True)
+    for name, rows in (("prediction_logs", logged), ("invalid_requests", skipped)):
+        with (output / f"{name}.jsonl").open("w", encoding="utf-8") as sink:
+            sink.writelines(json.dumps(row) + "\n" for row in rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://localhost:8000")
-    parser.add_argument("--output", type=Path, default=ROOT / "data/monitoring/replay")
+    default_output = ROOT / "data/monitoring/replay"
+    parser.add_argument("--output", type=Path, default=default_output)
     args = parser.parse_args()
 
+    if args.output.resolve() == (ROOT / "data/monitoring").resolve():
+        parser.error("Keep replay files separate from the API log directory.")
     clean = load_clean_data()
     rows = replay_rows(clean)
     assert set(RAW_FIELDS) <= set(rows.columns)
@@ -72,19 +83,17 @@ def main():
             for _, row in group.iterrows():
                 response = session.post(f"{args.url.rstrip('/')}/predict", json=payload(row), timeout=60)
                 if response.status_code == 422:
-                    skipped.append(int(row["Id"]))
+                    skipped.append({"batch": name, "Id": int(row["Id"]), "status": 422})
                     continue
                 response.raise_for_status()
                 record = {**response.json(), "batch": name, "source": "replay_simulation"}
                 logged.append(record)
                 manifest.append({"batch": name, "Id": int(row["Id"]), "prediction_id": record["prediction_id"]})
 
+    save_logs(args.output, logged, skipped)
     if not logged:
+        (args.output / "feedback.csv").unlink(missing_ok=True)
         raise SystemExit("No replay predictions accepted by the API.")
-
-    args.output.mkdir(parents=True, exist_ok=True)
-    with (args.output / "prediction_logs.jsonl").open("w", encoding="utf-8") as sink:
-        sink.writelines(json.dumps(record) + "\n" for record in logged)
 
     # Read held-out prices only after saving every prediction.
     prices = pd.read_csv(ROOT / "data/processed/merged_data.csv", usecols=["Id", "SalePrice"])
@@ -99,10 +108,10 @@ def main():
     feedback["source"] = "replay_simulation"
     feedback[["prediction_id", "actual_price_usd", "revealed_at_utc", "source"]].to_csv(
         args.output / "feedback.csv", index=False)
-    report = ROOT / "reports/monitoring"
+    report = ROOT / "reports/monitoring" if args.output.resolve() == default_output.resolve() else args.output
     report.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(manifest)[["batch", "Id"]].to_csv(report / "replay_manifest.csv", index=False)
-    print(f"{len(logged)} predictions, {len(skipped)} rejected by validation: {sorted(set(skipped))}")
+    print(f"{len(logged)} predictions, {len(skipped)} rejected by validation: {sorted({row['Id'] for row in skipped})}")
 
 
 if __name__ == "__main__":

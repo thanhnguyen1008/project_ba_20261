@@ -17,13 +17,17 @@ Test 187 dòng, mô hình XGBoost v1.0.0 và split v1.0.0. Mô hình và lựa c
 | Chi phí proxy w_over=1,5; w_under=1 | 20.890,29 |
 | Chi phí proxy w_over=1; w_under=1,5 | 21.053,80 |
 
-Những con số trên đạt các ngưỡng đề xuất trong README trên mẫu test này. Chúng không phải bảo đảm cho từng căn nhà hay dữ liệu tương lai. Chi phí là proxy giả định. Coverage có điều kiện exchangeability và có thể thay đổi khi dữ liệu dịch chuyển.
+Những con số trên đạt các ngưỡng đề xuất trong Bảng 1.2 của báo cáo trên mẫu test này. Chúng không phải bảo đảm cho từng căn nhà hay dữ liệu tương lai. Chi phí là proxy giả định. Coverage có điều kiện exchangeability và có thể thay đổi khi dữ liệu dịch chuyển.
 
-[File tổng hợp](final_evaluation.json) ghi thêm sai số trung bình và MAE theo neighborhood và loại nhà, chỉ hiển thị nhóm có ít nhất 5 quan sát. Nhãn test đã từng công khai qua bảng ghép, nên tính độc lập cần được diễn giải cùng lịch sử truy cập.
+[File tổng hợp](final_evaluation.json) ghi thêm sai số trung bình và MAE theo neighborhood và loại nhà, chỉ hiển thị nhóm có ít nhất 5 quan sát. Nhãn test vẫn có trong bảng ghép công khai, nên tính độc lập cần được diễn giải cùng lịch sử truy cập.
+
+Mức biên 43.202,125 USD cho độ rộng lý thuyết 86.404,25 USD. Cận dưới nhỏ nhất trên test là 7.306,07 USD. Chênh lệch một xu với độ rộng trung bình trong bảng phát sinh từ phép tính dấu phẩy động.
+
+Khoảng giá bao phủ 175/187 căn. Theo thứ tự từ nhóm giá dự đoán thấp nhất đến cao nhất, số căn được bao phủ lần lượt là 37/38, 38/38, 36/37, 37/37 và 27/37. Riêng ngưỡng đề xuất trên 250.000 USD có 26/36 căn được bao phủ, MAE 32.153,96 USD.
 
 ## Chẩn đoán residual và so sánh baseline
 
-Lần chạy ban đầu chỉ lưu chỉ số tổng hợp. Lần tái tạo chẩn đoán dùng đúng artifact đã khóa, cùng 187 ID test và cùng hệ số calibration để vẽ biểu đồ. Tất cả chỉ số đã công bố được tái tạo trong sai số số học. Mô hình được giữ nguyên trong quá trình tái tạo.
+Lần chạy ban đầu chỉ lưu chỉ số tổng hợp. Lần tái tạo chẩn đoán dùng đúng artifact đã khóa, cùng 187 ID test và cùng hệ số calibration để vẽ biểu đồ. Các chỉ số test đã công bố được tái tạo trong sai số số học. Mô hình được giữ nguyên trong quá trình tái tạo.
 
 [Biểu đồ residual](residual_diagnostics.png) gồm giá thực so với giá dự đoán, residual so với giá dự đoán và histogram residual. Hai biểu đồ đầu biểu diễn giá trị trung bình của năm nhóm sắp theo giá dự đoán, mỗi nhóm có 37 hoặc 38 dòng. Histogram hiển thị số đếm theo khoảng. [Bảng theo nhóm giá](residual_by_price_band.csv) ghi số quan sát, MAE và sai số có dấu.
 

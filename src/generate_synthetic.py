@@ -331,6 +331,7 @@ def generate_context(
     """
     Reusable entry point for Module 1 (train), Module 6 (inference), and Module 7 (monitoring/test batches).
     Accepts any DataFrame containing PRE_DECISION_COLUMNS (must NOT contain SalePrice).
+    Pass the same market_df to every subset to preserve the prior-month rates used for DaysOnMarket.
     Returns (property_context_df, market_context_df, audit_info).
     """
     if "SalePrice" in df.columns:
@@ -559,9 +560,9 @@ def main() -> None:
     property_path = args.out_synthetic_dir / "property_context.csv"
     metadata_path = args.out_synthetic_dir / "generation_metadata.json"
 
-    market_df.to_csv(market_path, index=False)
-    property_df.to_csv(property_path, index=False)
-    merged_df.to_csv(args.out_merged, index=False)
+    market_df.to_csv(market_path, index=False, lineterminator="\n")
+    property_df.to_csv(property_path, index=False, lineterminator="\n")
+    merged_df.to_csv(args.out_merged, index=False, lineterminator="\n")
 
     chart_saved = plot_market_rate_trend(market_df, args.out_rate_chart)
 
@@ -594,7 +595,7 @@ def main() -> None:
             "market_rate_chart_png": str(args.out_rate_chart) if chart_saved else None,
         },
     }
-    metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8", newline="\n")
 
     write_merge_qc_report(
         report_path=args.out_report,

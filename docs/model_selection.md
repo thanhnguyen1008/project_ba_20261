@@ -20,3 +20,15 @@ Ablation A/B/C được thực hiện sau lần đánh giá test để mô tả 
 - XGBoost có RMSE CV **30.696 ± 3.953 USD** trong các cấu hình đã thử. Số cấu hình của Random Forest và XGBoost còn hẹp, mỗi họ thử một cấu hình. Mức RMSE đạt trên test thấp hơn CV và chỉ mô tả 187 giao dịch giữ lại.
 - Ablation train-only cho thấy A dùng thuộc tính gốc có RMSE thấp hơn C có synthetic và engineered khoảng **789 USD**. Ưu thế này chưa đủ để kết luận tác động thật vì chênh lệch nhỏ hơn độ biến động qua các fold. Thí nghiệm hoàn tất sau khi khóa và đánh giá mô hình. Nếu nhóm chọn cấu hình khác từ thông tin này, cần đánh giá lại bằng một tập độc lập phù hợp.
 - Kết quả phản ánh nhà ở Ames trong giai đoạn dữ liệu lịch sử. Năm và tháng bán là proxy cho mốc tham chiếu. Khoảng cách, thông tin cải tạo bổ sung và lãi suất là kịch bản giả lập. CV trộn giao dịch theo fold và không kiểm chứng hiệu năng tương lai. Replay được giữ riêng cho kiểm tra dịch chuyển. Nhãn giữ lại từng có thể truy cập công khai và chưa được dùng để chọn hoặc chỉnh mô hình theo quy ước T012 của nhóm.
+
+## Đối chiếu khi huấn luyện lại
+
+Lệnh `python -m scripts.check_cv` chỉ đọc dữ liệu huấn luyện và in kết quả đối chiếu. Lần chạy Linux dùng Python 3.12.16, xgboost-cpu 3.5.0 và seed 42. Bảy mô hình còn lại khớp kết quả từng fold theo độ chính xác đã lưu. Với XGBoost, RMSE trung bình tính bằng USD thay đổi như sau.
+
+| Đầu vào | Lần chọn mô hình và phân tích gốc | Lần đối chiếu trên Linux |
+|---|---:|---:|
+| A_real | 29.906,68 | 29.978,30 |
+| B_synthetic | 30.526,34 | 31.314,30 |
+| C_engineered | 30.696,15 | 32.347,62 |
+
+Chưa xác định nguyên nhân chênh lệch. XGBoost vẫn đứng đầu trong tám ứng viên có cùng bộ biến. Phân tích A/B/C được thực hiện riêng. Các bảng gốc đi cùng mô hình 1.0.0 và được giữ nguyên. Khi chấm lại mô hình đã lưu trên 187 căn test, các chỉ số khớp với kết quả đã công bố.
